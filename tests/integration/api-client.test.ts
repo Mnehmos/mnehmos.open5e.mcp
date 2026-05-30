@@ -204,5 +204,12 @@ describe.skipIf(!INTEGRATION_ENABLED)('Open5e API Integration', () => {
 
       expect(response.results.length).toBeGreaterThan(0);
     });
+
+    it('should fetch core condition by bare v2 key', async () => {
+      const grappled = await client.get<{ key: string; name: string }>('conditions', 'grappled');
+
+      expect(grappled.key).toBe('grappled');
+      expect(grappled.name).toBe('Grappled');
+    });
   });
 });

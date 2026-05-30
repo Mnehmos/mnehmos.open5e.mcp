@@ -656,19 +656,24 @@ export class Open5eServer {
       }
 
       if (!data) {
-        // None of the prefixes worked, return helpful error
-        return {
-          content: [{
-            type: 'text',
-            text: JSON.stringify({
-              error: 'Resource not found',
-              message: `Could not find ${resourceType} with slug "${slug}". For v2 API resources, use the full key format: {document}_{slug}`,
-              suggestion: `Try using "srd-2014_${slug}" or search for the resource first to get the exact key.`,
-              example_keys: prefixes.slice(0, 3).map(p => `${p}_${slug}`)
-            }, null, 2)
-          }],
-          isError: true
-        };
+        // Some v2 resources (e.g. core conditions) use bare keys without a document prefix.
+        try {
+          data = await this.apiClient.get<{ slug?: string; key?: string; document__slug?: string }>(resourceType, slug);
+          fetchedKey = slug;
+        } catch {
+          return {
+            content: [{
+              type: 'text',
+              text: JSON.stringify({
+                error: 'Resource not found',
+                message: `Could not find ${resourceType} with slug "${slug}". For v2 API resources, try the full key format: {document}_{slug}, or search/list first to get the exact key.`,
+                suggestion: `Try using "srd-2014_${slug}", the bare slug "${slug}", or search for the resource first.`,
+                example_keys: prefixes.slice(0, 3).map(p => `${p}_${slug}`)
+              }, null, 2)
+            }],
+            isError: true
+          };
+        }
       }
     } else {
       // Direct fetch for v1 API or already-formatted v2 keys
